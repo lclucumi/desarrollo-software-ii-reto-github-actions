@@ -162,3 +162,15 @@ En el index.html aparezca el resultado de las pruebas (si cumplen con su nombre)
 ```cmd
 C:\Users\braya\Documentos\PROGRAMACION\desarrollo-software-ii-reto-github-actions\Grupo-12-Karen-Brayan.tar
 ```
+
+##### GitHub Actions
+
+>Para el flujo de integración continua creamos el archivo de configuración dentro de `.github/workflows` para que cada vez que subamos cambios se compilen y verifiquen las pruebas automáticamente en la nube.
+
+- **Disparadores (`push` y `pull_request`)**: Configuramos el workflow para que se ejecute solo cada vez que hacemos `push` a nuestra rama (`Grupo-12/Karen-Brayan`) o abrimos un Pull Request hacia la rama principal.
+
+- **Entorno (`ubuntu-latest` y Java 21)**: Utilizamos `actions/checkout@v4` para descargar el repositorio y `actions/setup-java@v4` con distribución Temurin en versión 21, asegurando que el proyecto corra con la misma versión de Java que usamos en local.
+
+- **Permisos y pruebas con Gradle**: Agregamos el paso `chmod +x gradlew` para darle permisos de ejecución en Linux y luego corremos `./gradlew clean test` para verificar que todas las pruebas unitarias pasen en verde.
+
+- **Reporte de pruebas (`reporte-pruebas`)**: Usamos `actions/upload-artifact@v4` con `if: always()` para subir la carpeta `build/reports/tests/test/` como artefacto descargable y poder revisar el `index.html` desde la pestaña **Actions** en GitHub.
