@@ -1,5 +1,9 @@
 # Challenge: Centro de control de misiones
 
+Nombres: Sebastian Cardona Murillo - 2459714
+ Walter Lozano - 2459487
+ Juan Fernando Jimenez - 2459394
+
 Proyecto base en Java 21 para el challenge de Desarrollo de Software II. Lean [CHALLENGE.md](CHALLENGE.md) antes de comenzar.
 
 El proyecto contiene `Mision`, una consola `CentroControl`, `EvaluadorMision`, un cliente HTTP `GaleriaNasa` y las pruebas del proyecto. La regla de capacidad ya está implementada. No hay Dockerfile ni workflow; son parte del reto. Observabilidad es opcional.
