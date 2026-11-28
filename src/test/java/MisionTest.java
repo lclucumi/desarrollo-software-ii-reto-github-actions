@@ -14,5 +14,6 @@ class MisionTest {
         // La lista de la misión debe conservar solo los dos valores iniciales.
         assertEquals(List.of(400, 600), mision.cargasKg());
     }
+    
     // RETO: agreguen pruebas del evaluador; estas aún no están cubiertas.
 }
