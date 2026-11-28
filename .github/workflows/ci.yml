@@ -1,0 +1,39 @@
+name: CI - Centro de Control de Misiones
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Descarga el código del repositorio
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      # Configura Java 21 y caché de Gradle
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      # Da permisos de ejecución a gradlew en Linux (útil si trabajas desde Windows)
+      - name: Dar permisos de ejecución a Gradle Wrapper
+        run: chmod +x gradlew
+
+      # Compila y ejecuta todas las pruebas unitarias
+      - name: Ejecutar pruebas con Gradle
+        run: ./gradlew clean test
+
+      # Sube el reporte HTML de pruebas incluso si alguna prueba falla
+      - name: Publicar reporte de pruebas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas
+          path: build/reports/tests/test/
+          if-no-files-found: warn
