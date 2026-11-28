@@ -116,9 +116,41 @@ La imagen ejecuta OpenJDK Temurin 21.0.13.1. Ambos comandos finalizaron con cód
 
 Una **imagen** es el paquete creado a partir del Dockerfile y contiene lo necesario para ejecutar la aplicación. Un **contenedor** es una instancia en ejecución de esa imagen. Si cambian el código, deben reconstruir la imagen con `docker build` para que incluya los cambios.
 
+### Imagen publicada en Docker Hub
+
+La imagen está publicada como repositorio público en [Docker Hub: progjuan317/control-misiones](https://hub.docker.com/r/progjuan317/control-misiones). No necesitan descargar el código fuente ni construir la imagen. Solo necesitan Docker Engine en ejecución e internet para descargarla; no necesitan instalar Java ni Gradle en el computador.
+
+Las etiquetas disponibles son `v1.0.0` y `latest`. Descarguen la versión estable y, si lo desean, también la etiqueta más reciente:
+
+```bash
+docker pull progjuan317/control-misiones:v1.0.0
+docker pull progjuan317/control-misiones:latest
+```
+
+Ejecuten una misión aceptada y otra rechazada:
+
+```bash
+docker run --rm progjuan317/control-misiones:v1.0.0 Aurora 1000 400 600
+docker run --rm progjuan317/control-misiones:latest Aurora 1000 400 601
+```
+
+Resultados observados al ejecutar las etiquetas publicadas después de verificar `docker pull`:
+
+```text
+# progjuan317/control-misiones:v1.0.0 Aurora 1000 400 600
+Misión: Aurora
+APROBADA
+```
+
+```text
+# progjuan317/control-misiones:latest Aurora 1000 400 601
+Misión: Aurora
+RECHAZADA: capacidad superada
+```
+
 ## ¿Quieren ejecutar la imagen de un compañero en otro computador?
 
-Las siguientes opciones permiten compartir la imagen construida como `control-misiones:latest`. Ambos computadores deben tener Docker instalado y en ejecución. Compartir la imagen es opcional.
+La imagen también se puede compartir como archivo, o descargar directamente desde el repositorio público de Docker Hub indicado arriba.
 
 ### Opción A: compartir un archivo, sin publicar en un registro
 
@@ -143,26 +175,6 @@ docker run --rm control-misiones Aurora 1000 400 600
 
 ### Opción B: compartir mediante Docker Hub
 
-Un registro como Docker Hub permite publicar una imagen para que otra persona la descargue. El nombre indica dónde buscarla. En estos ejemplos, **reemplacen `tuusuario` por la cuenta real** y creen o seleccionen un repositorio de imágenes al que puedan publicar. Confirmen que la persona receptora tenga permiso si el repositorio es privado.
-
-**Quien publica**, después de construir `control-misiones`:
-
-```bash
-docker login
-docker tag control-misiones tuusuario/control-misiones:latest
-docker push tuusuario/control-misiones:latest
-```
-
-`docker tag` añade un nombre que incluye la cuenta, el repositorio y la etiqueta `latest`; `docker push` publica esa imagen en el registro. `docker login` solicita autenticación de forma interactiva: no escriban contraseñas ni tokens en el código o en el repositorio. Informen al compañero el **nombre y etiqueta exactos** que publicaron.
-
-**Quien recibe** sustituye el nombre por el que le compartieron y ejecuta:
-
-```bash
-docker pull tuusuario/control-misiones:latest
-docker image ls
-docker run --rm tuusuario/control-misiones:latest Aurora 1000 400 600
-```
-
-`docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
+La imagen pública está disponible en [Docker Hub: progjuan317/control-misiones](https://hub.docker.com/r/progjuan317/control-misiones), con las etiquetas `v1.0.0` y `latest`. Para descargarla y ejecutarla, sigan los comandos de la sección anterior; no se necesita iniciar sesión en Docker Hub. La persona receptora puede usar cualquiera de las dos etiquetas.
 
 La imagen conserva lo que se incluyó al construirla, pero no garantiza por sí sola que todos los servicios externos estén disponibles. Por ejemplo, consultar la galería de NASA seguirá requiriendo conexión y que la API responda. Anoten el comando y los argumentos usados para que otra persona pueda repetir la comprobación.
