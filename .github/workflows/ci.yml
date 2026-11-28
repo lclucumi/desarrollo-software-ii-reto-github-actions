@@ -13,14 +13,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+    # descarga codigo del repo
       - name: Obtener el codigo
         uses: actions/checkout@v7
-
+     
       - name: Preparar java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
+
+      - name: Dar permisos de ejecución a Gradle Wrapper
+        run: chmod +x gradlew
 
       - name: Preparar gradle
         uses: gradle/actions/setup-gradle@v6
