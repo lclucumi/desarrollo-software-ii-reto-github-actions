@@ -1,11 +1,22 @@
 /** Evalúa las reglas de carga de una misión. */
 public class EvaluadorMision {
-    // Recibe una misión y deberá devolver true si cabe o false si supera la capacidad.
-    // Los datos inválidos deberán generar IllegalArgumentException: revisen el enunciado.
+    // Recibe una misión y devuelve si su carga cabe dentro de la capacidad.
     public boolean puedeDespegar(Mision mision) {
-        // RETO: validar capacidad y pesos, sumar cargas y comprobar el límite.
-        // Esta excepción anuncia que la regla todavía no está implementada.
-        // Reemplácenla al desarrollar la solución; no es un error de instalación.
-        throw new UnsupportedOperationException("Regla de capacidad pendiente de implementar");
+        if (mision == null) {
+            throw new IllegalArgumentException("La misión no puede ser nula.");
+        }
+        if (mision.capacidadKg() <= 0) {
+            throw new IllegalArgumentException("La capacidad debe ser mayor que cero.");
+        }
+
+        long pesoTotal = 0L;
+        for (int cargaKg : mision.cargasKg()) {
+            if (cargaKg < 0) {
+                throw new IllegalArgumentException("Los pesos no pueden ser negativos.");
+            }
+            pesoTotal += cargaKg;
+        }
+
+        return pesoTotal <= mision.capacidadKg();
     }
 }
