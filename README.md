@@ -131,3 +131,46 @@ docker run --rm tuusuario/centro-misiones:1.0 Aurora 1000 400 600
 `docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
 
 La imagen conserva lo que se incluyó al construirla, pero no garantiza por sí sola que todos los servicios externos estén disponibles. Por ejemplo, consultar la galería de NASA seguirá requiriendo conexión y que la API responda. Anoten el comando y los argumentos usados para que otra persona pueda repetir la comprobación.
+
+## Entrega del equipo 3
+
+La misión se aprueba si el peso total cabe en la nave. La capacidad debe ser mayor que cero y los pesos deben ser mayores o iguales a cero.
+
+### Requisitos y ejecución
+
+Usar Git, JDK 21 para la ejecución local y Docker en funcionamiento para la prueba en contenedores. Se necesita internet para la primera descarga de dependencias e imágenes y para la consulta real a NASA.
+
+Desde la raíz del proyecto, ejecutar `./gradlew clean test classes` en Linux o macOS, o `.\gradlew.bat clean test classes` en PowerShell. Luego ejecutar los casos de consola.
+
+```text
+java -cp build/classes/java/main CentroControl Aurora 1000 400 600
+java -cp build/classes/java/main CentroControl Aurora 1000 400 601
+java -cp build/classes/java/main CentroControl Aurora 1000 -1
+java -cp build/classes/java/main CentroControl --galeria
+```
+
+```bash
+docker build -t centro-misiones:1.0 .
+docker run --rm centro-misiones:1.0 Aurora 1000 400 600
+docker run --rm centro-misiones:1.0 Aurora 1000 400 601
+```
+
+El `Dockerfile` usa JDK 21 para compilar y probar, y JRE 21 para ejecutar las clases compiladas. Un contenedor es una instancia de la imagen. Si cambia el código, hay que reconstruir la imagen para incluir las clases nuevas.
+
+### Ficha de comprobación
+
+Gradle ejecutó **10 pruebas con 0 fallos**. El reporte local está en `build/reports/tests/test/index.html`.
+
+| Caso | Entrada | Esperado | Riesgo cubierto | Observado y evidencia |
+| --- | --- | --- | --- | --- |
+| Capacidad exacta | 1000 kg con 400 y 600 kg | Aprobar | Excluir el límite | Prueba aprobada y salida `APROBADA` en consola |
+| Carga superior | 1000 kg con 400 y 601 kg | Rechazar | Aceptar un exceso de 1 kg | Prueba aprobada y salida `RECHAZADA` en consola |
+| Carga inferior | 1000 kg con 400 y 599 kg | Aprobar | Rechazar una carga que cabe | Prueba aprobada |
+| Peso negativo | 1000 kg con 1001 y -1 kg | Lanzar `IllegalArgumentException` | Compensar un exceso con un peso negativo | Prueba aprobada. Con una única carga de -1 kg, la consola mostró datos inválidos |
+| Capacidad inválida | 0 kg y -1 kg, ambos sin carga | Lanzar `IllegalArgumentException` | Aceptar capacidades inválidas | Pasaron los dos casos de la prueba |
+| Carga vacía | 1000 kg sin carga | Aprobar con peso total cero | Rechazar una lista vacía | Prueba aprobada |
+| Pesos grandes | Capacidad y dos cargas de `Integer.MAX_VALUE` kg | Rechazar | Desbordar la suma | Prueba aprobada |
+| Galería simulada | Servidor local con un JSON conocido | Recibir el mismo cuerpo | Depender de un servicio externo para probar el cliente | Pasó `GaleriaNasaTest` |
+| Consulta real a NASA | `CentroControl --galeria` | Recibir resultados de Apollo en JSON | Fallo de conexión o respuesta HTTP incorrecta | Llegaron tres resultados, incluido `PIA24439` (`Apollo Footprint`) |
+| Docker | Construcción de la imagen y los dos ejemplos de Aurora | Pasar las pruebas y mostrar una aprobación y un rechazo | Perder clases o argumentos entre etapas | La construcción pasó. Se observaron `APROBADA` y `RECHAZADA: capacidad superada` |
+| GitHub Actions | Push o Pull Request | Ejecutar las pruebas con Java 21 y subir el reporte si se genera | Perder el reporte si falla una prueba | Pasaron las 10 pruebas. El artefacto `reporte-pruebas` se descargó desde la [ejecución de Actions](https://github.com/lclucumi/desarrollo-software-ii-reto-github-actions/actions/runs/46172738519) |

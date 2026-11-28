@@ -1,0 +1,20 @@
+name: Pruebas
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: chmod +x gradlew
+      - run: ./gradlew clean test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('build/reports/tests/test/index.html') != '' }}
+        with:
+          name: reporte-pruebas
+          path: build/reports/tests/test/
