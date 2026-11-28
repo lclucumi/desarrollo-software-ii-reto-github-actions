@@ -131,3 +131,34 @@ docker run --rm tuusuario/centro-misiones:1.0 Aurora 1000 400 600
 `docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
 
 La imagen conserva lo que se incluyó al construirla, pero no garantiza por sí sola que todos los servicios externos estén disponibles. Por ejemplo, consultar la galería de NASA seguirá requiriendo conexión y que la API responda. Anoten el comando y los argumentos usados para que otra persona pueda repetir la comprobación.
+
+---
+
+### Como Realizamos El Challenge
+
+>Fuimos muy paso a paso para poder realizarlo pero vamos a ser más descriptivos con lo editado.
+
+- **MisionTest**: Agregamos Test unitarios como fueron pedidos para que al hacer el.
+
+```
+./gradlew clean test
+```
+
+En el index.html aparezca el resultado de las pruebas (si cumplen con su nombre)
+
+- **Ci.ylm**: Implementamos las relgas de la mision dentro de workflows utilizando el github actions, en este configuramos lo pedido como java 21, dar permisos a gradlew y publicar el reporte de pruebas.
+
+##### DockerFile
+
+>Para el dockerfile leimos formas de uso para escribirlo y funcionara de manera correcta.
+
+- **DockerFile**: Contiene todas las dependencias necesarias pera la ejecucion (jdk 21, JDE 21)
+
+- **.dockerignore**: Lo agregamos para que cuando generemos el .tar no guarde nuestra informacion de .git, .gradlew, buil, y .github 
+
+- **Grupo-12-Karen-Brayan.tar**: Este es nuestra imagen hecha con el docker save
+
+**Ruta de acceso**.
+```cmd
+C:\Users\braya\Documentos\PROGRAMACION\desarrollo-software-ii-reto-github-actions\Grupo-12-Karen-Brayan.tar
+```
