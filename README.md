@@ -2,7 +2,7 @@
 
 Proyecto base en Java 21 para el challenge de Desarrollo de Software II. Lean [CHALLENGE.md](CHALLENGE.md) antes de comenzar.
 
-El proyecto contiene `Mision`, una consola `CentroControl`, `EvaluadorMision`, un cliente HTTP `GaleriaNasa` y dos pruebas iniciales. La regla de capacidad **está pendiente**: al intentar evaluar una misión, el programa informa que deben implementarla. No hay Dockerfile ni workflow; son parte del reto. Observabilidad es opcional.
+El proyecto contiene `Mision`, una consola `CentroControl`, `EvaluadorMision`, un cliente HTTP `GaleriaNasa` y pruebas JUnit 5. La regla de capacidad está implementada y probada. GitHub Actions ejecuta las pruebas en Java 21. Observabilidad es opcional.
 
 ## Preparación
 
@@ -16,7 +16,7 @@ java -cp build/classes/java/main CentroControl --galeria
 java -cp build/classes/java/main CentroControl Aurora 1000 400 600
 ```
 
-En Windows usen `gradlew.bat` en lugar de `./gradlew` y no necesitan `chmod`. La galería consulta la API pública de imágenes NASA y devuelve JSON; necesita conexión. La ejecución de Aurora inicialmente indica que la regla está pendiente. La galería es informativa y no determina si la misión puede despegar. Las pruebas existentes no prueban todavía la regla de capacidad.
+En Windows usen `gradlew.bat` en lugar de `./gradlew` y no necesitan `chmod`. La galería consulta la API pública de imágenes NASA y devuelve JSON; necesita conexión. La misión Aurora con capacidad de 1000 kg y cargas de 400 kg y 600 kg debe ser aprobada. La galería es informativa y no determina si la misión puede despegar. Las pruebas incluyen las reglas de capacidad.
 
 ## ¿Qué aporta la API de la NASA y cómo la consultamos?
 
@@ -81,9 +81,44 @@ En Windows reemplacen `./gradlew` por `gradlew.bat`. Comparen la salida con la d
 
 Documentación: [NASA Image and Video Library API](https://images.nasa.gov/docs/images.nasa.gov_api_docs.pdf) y [Java HttpClient](https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html).
 
+## Docker: construir y ejecutar
+
+Se necesita Docker instalado y en ejecución. Desde la raíz del repositorio, construyan la imagen `control-misiones`:
+
+```bash
+docker build -t control-misiones .
+```
+
+El `Dockerfile` tiene dos etapas: usa JDK 21 para compilar y ejecutar `./gradlew clean test`, luego copia las clases compiladas a una imagen JRE 21. Normaliza los finales de línea de `gradlew` para que también funcione al construir desde un checkout de Windows. La construcción ejecuta las pruebas; si fallan, la imagen no se crea. El `ENTRYPOINT` permite pasar al programa el nombre de la misión, la capacidad y sus cargas.
+
+Prueben una misión aceptada y otra rechazada:
+
+```bash
+docker run --rm control-misiones Aurora 1000 400 600
+docker run --rm control-misiones Aurora 1000 400 601
+```
+
+Resultados observados al ejecutar esos comandos:
+
+```text
+# Aurora 1000 400 600
+Misión: Aurora
+APROBADA
+```
+
+```text
+# Aurora 1000 400 601
+Misión: Aurora
+RECHAZADA: capacidad superada
+```
+
+La imagen ejecuta OpenJDK Temurin 21.0.13.1. Ambos comandos finalizaron con código 0. Son iguales en PowerShell y en la terminal de Windows; ejecútenlos desde la raíz del repositorio. `--rm` elimina el contenedor cuando termina, pero conserva la imagen.
+
+Una **imagen** es el paquete creado a partir del Dockerfile y contiene lo necesario para ejecutar la aplicación. Un **contenedor** es una instancia en ejecución de esa imagen. Si cambian el código, deben reconstruir la imagen con `docker build` para que incluya los cambios.
+
 ## ¿Quieren ejecutar la imagen de un compañero en otro computador?
 
-**Exploración opcional:** una imagen Docker es un paquete construido con la aplicación y lo necesario para ejecutarla; un contenedor es una instancia que se crea y ejecuta a partir de esa imagen. Para este challenge, primero deben implementar la regla, crear el Dockerfile y construir la imagen. Estas instrucciones suponen que ambos computadores tienen Docker instalado y en ejecución, y que la imagen se construyó como `centro-misiones:1.0`. Compartir la imagen no es un requisito obligatorio del reto.
+Las siguientes opciones permiten compartir la imagen construida como `control-misiones:latest`. Ambos computadores deben tener Docker instalado y en ejecución. Compartir la imagen es opcional.
 
 ### Opción A: compartir un archivo, sin publicar en un registro
 
@@ -91,41 +126,41 @@ Documentación: [NASA Image and Video Library API](https://images.nasa.gov/docs/
 
 ```bash
 docker image ls
-docker save -o centro-misiones.tar centro-misiones:1.0
+docker save -o control-misiones.tar control-misiones
 ```
 
-`docker save` guarda la imagen y su etiqueta en el archivo `centro-misiones.tar`. Compartan ese archivo con su compañero usando el medio que acuerden. Puede ser grande: verifiquen su tamaño antes de enviarlo.
+`docker save` guarda la imagen y su etiqueta en el archivo `control-misiones.tar`. Compartan ese archivo con su compañero usando el medio que acuerden. Puede ser grande: verifiquen su tamaño antes de enviarlo.
 
 **En el computador que recibe el archivo**, ubiquen la terminal en la carpeta donde lo guardaron y ejecuten:
 
 ```bash
-docker load -i centro-misiones.tar
+docker load -i control-misiones.tar
 docker image ls
-docker run --rm centro-misiones:1.0 Aurora 1000 400 600
+docker run --rm control-misiones Aurora 1000 400 600
 ```
 
-`docker load` incorpora la imagen al Docker de ese computador; `docker image ls` permite confirmar el nombre y la etiqueta. `docker run` crea y ejecuta un contenedor a partir de esa imagen. Si implementaron la regla y el `ENTRYPOINT` como se pide, el ejemplo debe mostrar que la misión fue aprobada. `--rm` elimina el contenedor al terminar, pero conserva la imagen.
+`docker load` incorpora la imagen al Docker de ese computador; `docker image ls` permite confirmar el nombre y la etiqueta. `docker run` crea y ejecuta un contenedor a partir de esa imagen. El ejemplo debe mostrar que la misión fue aprobada. `--rm` elimina el contenedor al terminar, pero conserva la imagen.
 
 ### Opción B: compartir mediante Docker Hub
 
 Un registro como Docker Hub permite publicar una imagen para que otra persona la descargue. El nombre indica dónde buscarla. En estos ejemplos, **reemplacen `tuusuario` por la cuenta real** y creen o seleccionen un repositorio de imágenes al que puedan publicar. Confirmen que la persona receptora tenga permiso si el repositorio es privado.
 
-**Quien publica**, después de construir `centro-misiones:1.0`:
+**Quien publica**, después de construir `control-misiones`:
 
 ```bash
 docker login
-docker tag centro-misiones:1.0 tuusuario/centro-misiones:1.0
-docker push tuusuario/centro-misiones:1.0
+docker tag control-misiones tuusuario/control-misiones:latest
+docker push tuusuario/control-misiones:latest
 ```
 
-`docker tag` añade un nombre que incluye la cuenta, el repositorio y la etiqueta `1.0`; `docker push` publica esa imagen en el registro. `docker login` solicita autenticación de forma interactiva: no escriban contraseñas ni tokens en el código o en el repositorio. Informen al compañero el **nombre y etiqueta exactos** que publicaron.
+`docker tag` añade un nombre que incluye la cuenta, el repositorio y la etiqueta `latest`; `docker push` publica esa imagen en el registro. `docker login` solicita autenticación de forma interactiva: no escriban contraseñas ni tokens en el código o en el repositorio. Informen al compañero el **nombre y etiqueta exactos** que publicaron.
 
 **Quien recibe** sustituye el nombre por el que le compartieron y ejecuta:
 
 ```bash
-docker pull tuusuario/centro-misiones:1.0
+docker pull tuusuario/control-misiones:latest
 docker image ls
-docker run --rm tuusuario/centro-misiones:1.0 Aurora 1000 400 600
+docker run --rm tuusuario/control-misiones:latest Aurora 1000 400 600
 ```
 
 `docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
