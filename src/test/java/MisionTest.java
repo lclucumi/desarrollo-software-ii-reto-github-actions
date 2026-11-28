@@ -14,5 +14,69 @@ class MisionTest {
         // La lista de la misión debe conservar solo los dos valores iniciales.
         assertEquals(List.of(400, 600), mision.cargasKg());
     }
-    // RETO: agreguen pruebas del evaluador; estas aún no están cubiertas.
+
+    @Test
+    void aceptaCargaConCapacidadExacta() {
+        var mision = new Mision("Aurora", 1000, List.of(400, 600));
+
+        assertTrue(new EvaluadorMision().puedeDespegar(mision));
+    }
+
+    @Test
+    void rechazaCargaSuperiorAlLimite() {
+        var mision = new Mision("Aurora", 1000, List.of(400, 601));
+
+        assertFalse(new EvaluadorMision().puedeDespegar(mision));
+    }
+
+    @Test
+    void aceptaCargaInferiorAlLimite() {
+        var mision = new Mision("Aurora", 1000, List.of(400, 599));
+
+        assertTrue(new EvaluadorMision().puedeDespegar(mision));
+    }
+
+    @Test
+    void rechazaPesoNegativo() {
+        var mision = new Mision("Aurora", 1000, List.of(-1));
+
+        var excepcion = assertThrows(
+            IllegalArgumentException.class,
+            () -> new EvaluadorMision().puedeDespegar(mision)
+        );
+        assertEquals("Los pesos de carga no pueden ser negativos.", excepcion.getMessage());
+    }
+
+    @Test
+    void rechazaCapacidadNoValida() {
+        var misionCero = new Mision("Aurora", 0, List.of());
+        var misionNegativa = new Mision("Aurora", -1, List.of());
+
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new EvaluadorMision().puedeDespegar(misionCero)
+        );
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new EvaluadorMision().puedeDespegar(misionNegativa)
+        );
+    }
+
+    @Test
+    void aceptaListaVaciaConCapacidadPositiva() {
+        var mision = new Mision("Aurora", 1000, List.of());
+
+        assertTrue(new EvaluadorMision().puedeDespegar(mision));
+    }
+
+    @Test
+    void sumaPesosGrandesSinUsarEnterosDe32Bits() {
+        var mision = new Mision(
+            "Aurora",
+            Integer.MAX_VALUE,
+            List.of(Integer.MAX_VALUE, 1)
+        );
+
+        assertFalse(new EvaluadorMision().puedeDespegar(mision));
+    }
 }

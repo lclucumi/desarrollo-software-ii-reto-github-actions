@@ -2,7 +2,53 @@
 
 Proyecto base en Java 21 para el challenge de Desarrollo de Software II. Lean [CHALLENGE.md](CHALLENGE.md) antes de comenzar.
 
-El proyecto contiene `Mision`, una consola `CentroControl`, `EvaluadorMision`, un cliente HTTP `GaleriaNasa` y dos pruebas iniciales. La regla de capacidad **está pendiente**: al intentar evaluar una misión, el programa informa que deben implementarla. No hay Dockerfile ni workflow; son parte del reto. Observabilidad es opcional.
+El proyecto contiene `Mision`, una consola `CentroControl`, `EvaluadorMision`, un cliente HTTP `GaleriaNasa` y las pruebas del proyecto. La regla de capacidad ya está implementada. No hay Dockerfile ni workflow; son parte del reto. Observabilidad es opcional.
+
+## Planeación de la misión
+
+### Datos acordados
+
+- **Nombre de la mision:** Aurora.
+- **Nave:** Ares I.
+- **Capacidad maxima:** 1.000 kg.
+- **Cargas de ejemplo:**
+  - Mision aprobada: 400 kg y 600 kg, con un peso total de 1.000 kg.
+  - Mision rechazada: 400 kg y 601 kg, con un peso total de 1.001 kg.
+  - Carga negativa: -1 kg, que debe considerarse datos invalidos.
+  - Lista vacia: peso total de 0 kg, que se acepta si la capacidad es positiva.
+
+### Decisiones del equipo
+
+- La capacidad debe ser mayor que cero.
+- Ningun peso de carga puede ser negativo.
+- Una mision se acepta cuando el peso total es menor o igual a la capacidad.
+- Una mision se rechaza cuando el peso total supera la capacidad.
+- La lista vacia se acepta con peso total cero.
+- Se usa una suma de tipo long para evitar el desbordamiento de int con sumas grandes.
+- La entrada se valida antes de calcular y mostrar el resultado.
+
+### Recorrido de la solicitud
+
+Argumentos de consola
+  → CentroControl
+  → Conversión de capacidad y pesos
+  → Creación de Mision
+  → EvaluadorMision.puedeDespegar
+  → Validación de capacidad y pesos
+  → Suma segura del peso total
+  → Decisión aceptada o rechazada
+  → Mensaje en consola
+
+Las pruebas siguen una ruta paralela:
+
+Prueba JUnit
+  → Creacion de Mision con entrada conocida
+  → EvaluadorMision.puedeDespegar
+  → Resultado esperado
+  → Comparación con el resultado observado
+  → Reporte build/reports/tests/test/index.html
+
+La mision Aurora se utiliza como caso demostrativo, pero la regla implementada funciona con cualquier nombre de mision, nave y capacidad entregada a `Mision`.
 
 ## Preparación
 
@@ -16,7 +62,47 @@ java -cp build/classes/java/main CentroControl --galeria
 java -cp build/classes/java/main CentroControl Aurora 1000 400 600
 ```
 
-En Windows usen `gradlew.bat` en lugar de `./gradlew` y no necesitan `chmod`. La galería consulta la API pública de imágenes NASA y devuelve JSON; necesita conexión. La ejecución de Aurora inicialmente indica que la regla está pendiente. La galería es informativa y no determina si la misión puede despegar. Las pruebas existentes no prueban todavía la regla de capacidad.
+En Windows usen `gradlew.bat` en lugar de `./gradlew` y no necesitan `chmod`. La galería consulta la API pública de imágenes NASA y devuelve JSON; necesita conexión. La ejecución de Aurora muestra si la carga cabe en la nave según la regla implementada. La galería es informativa y no determina si la misión puede despegar.
+
+## Ejecutar con Docker
+
+Una imagen es una plantilla empaquetada con el entorno y las clases compiladas. Un contenedor es una instancia creada desde esa imagen.
+
+La construccion usa dos etapas: la primera compila y prueba con JDK 21, y la segunda ejecuta `CentroControl` con JRE 21.
+
+Desde la raiz:
+
+```bash
+docker build -t centro-walterneitor:1.0 .
+docker run --rm centro-walterneitor:1.0 Aurora 1000 400 600
+docker run --rm centro-walterneitor:1.0 Aurora 1000 400 601
+```
+
+Resultados observados:
+
+- Con cargas de 400 kg y 600 kg, el resultado fue `APROBADA`.
+- Con cargas de 400 kg y 601 kg, el resultado fue `RECHAZADA: capacidad superada`.
+- `--rm` elimina los contenedores terminados, pero conserva la imagen.
+- Si cambia el codigo, debe volver a ejecutarse `docker build` para crear una imagen que incluya el cambio.
+
+### Compartir como archivo, opcion A
+
+En el computador que construyo la imagen:
+
+```bash
+docker save -o centro-walterneitor.tar centro-walterneitor:1.0
+```
+
+El archivo generado se llama `centro-walterneitor.tar`. Se selecciona ese nombre en el comando `-o`, por lo que puede cambiarse si el equipo prefiere otro.
+
+En el computador que recibe el archivo:
+
+```bash
+docker load -i centro-walterneitor.tar
+docker run --rm centro-walterneitor:1.0 Aurora 1000 400 600
+```
+
+`docker save` exporta la imagen y su etiqueta. `docker load` importa la imagen al Docker del otro computador. Esta opcion no reemplaza el Dockerfile ni publica automaticamente la imagen en internet.
 
 ## ¿Qué aporta la API de la NASA y cómo la consultamos?
 
