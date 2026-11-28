@@ -131,3 +131,57 @@ docker run --rm tuusuario/centro-misiones:1.0 Aurora 1000 400 600
 `docker pull` descarga la imagen identificada por ese nombre y etiqueta. Si es privada, el receptor necesitará permisos e iniciar sesión. Como alternativa, pueden compartir el código y el Dockerfile para que su compañero construya su propia imagen con `docker build`; en ese caso comparte el proyecto y la receta de construcción.
 
 La imagen conserva lo que se incluyó al construirla, pero no garantiza por sí sola que todos los servicios externos estén disponibles. Por ejemplo, consultar la galería de NASA seguirá requiriendo conexión y que la API responda. Anoten el comando y los argumentos usados para que otra persona pueda repetir la comprobación.
+
+## Entrega: Centro de control de misiones
+
+### Cómo ejecutar
+Requisitos: Java 21, Git, Docker e internet.
+```bash
+./gradlew clean test
+./gradlew classes
+java -cp build/classes/java/main CentroControl Aurora 1000 400 600
+docker build -t centro-misiones:1.0 .
+docker run --rm centro-misiones:1.0 Aurora 1000 400 600
+docker run --rm centro-misiones:1.0 Aurora 1000 400 601
+```
+En Windows usar `gradlew.bat`.
+
+### Regla de negocio
+- Se acepta si el peso total es menor o igual a la capacidad; si la supera, se rechaza.
+- Capacidad menor o igual a cero o peso negativo: `IllegalArgumentException` con mensaje claro.
+- Lista vacía: se acepta con peso total 0 si la capacidad es positiva.
+- La suma usa `long` para evitar desbordamiento.
+
+### Pruebas
+
+| Caso | Entrada | Esperado | Observado | Evidencia |
+|---|---|---|---|---|
+| Capacidad exacta | cap 1000, cargas 400 y 600 | aceptada | PASÓ | Reporte Gradle |
+| Carga superior | cap 1000, cargas 400 y 601 | rechazada | PASÓ | Reporte Gradle |
+| Carga inferior | cap 1000, cargas 400 y 500 | aceptada | PASÓ | Reporte Gradle |
+| Peso negativo | cargas 500 y -1 | excepción | PASÓ | Reporte Gradle |
+| Capacidad cero | cap 0 | excepción | PASÓ | Reporte Gradle |
+| Capacidad negativa | cap -5 | excepción | PASÓ | Reporte Gradle |
+| Lista vacía | cap 1000, sin cargas | aceptada (total 0) | PASÓ | Reporte Gradle |
+| Suma grande | cap `MAX_VALUE`, cargas `MAX_VALUE` y 1 | rechazada | PASÓ | Reporte Gradle |
+
+### GitHub Actions
+- Workflow: `.github/workflows/ci.yml` (push y pull_request, Java 21, `./gradlew clean test`, sube el reporte como artefacto aunque falle).
+- Resultado: [VERDE] · · Artefacto: [SE GENERÓ]
+
+### Docker
+- **Imagen:** paquete de solo lectura con la app compilada y Java.
+- **Contenedor:** instancia en ejecución de una imagen; `--rm` lo borra al terminar, no borra la imagen.
+- Hay que reconstruir la imagen tras cambiar el código, porque conserva el código de cuando se construyó.
+
+| Comando | Esperado | Observado |
+|---|---|---|
+| `docker run --rm centro-misiones:1.0 Aurora 1000 400 600` | APROBADA | APROBADA |
+| `docker run --rm centro-misiones:1.0 Aurora 1000 400 601` | RECHAZADA |RECHAZADA |
+
+### API de NASA
+- Comando: `java -cp build/classes/java/main CentroControl --galeria`
+- Resultado: [JSON recibido]
+- `GaleriaNasa` usa método GET, timeouts de 5 s y 8 s, y solo acepta HTTP 200.
+- La prueba usa un servidor local simulado para no depender de internet.
+
